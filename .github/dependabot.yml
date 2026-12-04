@@ -1,0 +1,12 @@
+# Atualização automática semanal das GitHub Actions usadas na CI.
+# O Arcanum não possui dependências externas de npm em runtime.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ['*']

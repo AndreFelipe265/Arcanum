@@ -1,0 +1,77 @@
+# CI do Arcanum — higiene de segurança do repositório + verificação e testes.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  higiene-do-repositorio:
+    name: Higiene do repositório
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Nenhum arquivo .env versionado
+        run: |
+          if git ls-files | grep -E '(^|/)\.env$|(^|/)\.env\.' | grep -v '\.env\.example$'; then
+            echo "::error::Arquivo de ambiente versionado. Segredos e variáveis locais vão em .env, que está no .gitignore."
+            exit 1
+          fi
+          echo "OK — nenhum .env versionado."
+
+      - name: Nenhum cofre, backup ou dado pessoal versionado
+        run: |
+          if git ls-files | grep -Ei '(^|/)(data|backups)/|\.(db|db-wal|db-shm|sqlite|sqlite3|vault|pem|key|p12|pfx)$|(^|/)(arcanum_senhas_|senhas_export_|.*_export_).*\.json$|(^|/)\.directory$'; then
+            echo "::error::Arquivo de cofre, backup, chave ou dado local versionado. Remova imediatamente do índice."
+            exit 1
+          fi
+          echo "OK — nenhum arquivo sensível ou de dados versionado."
+
+      - name: Nenhum segredo aparente no código
+        run: |
+          if git grep -nEi "(api[_-]?key|secret|token|password|passwd|senha)[[:space:]]*[:=][[:space:]]*['\"][A-Za-z0-9_/+.\-]{16,}['\"]" \
+               -- . ':!.github/workflows/*' ':!*.example'; then
+            echo "::error::Possível segredo literal encontrado no código."
+            exit 1
+          fi
+          echo "OK — nenhum segredo literal aparente."
+
+      - name: Nenhum arquivo grande versionado (acima de 5 MB)
+        run: |
+          grandes=""
+          while IFS= read -r -d '' f; do
+            if [ -f "$f" ] && [ "$(wc -c < "$f")" -gt 5242880 ]; then
+              grandes="$grandes $f"
+            fi
+          done < <(git ls-files -z)
+          if [ -n "$grandes" ]; then
+            echo "::error::Arquivos acima de 5 MB versionados:$grandes"
+            exit 1
+          fi
+          echo "OK — nenhum arquivo acima de 5 MB."
+
+      - name: Documentação obrigatória presente
+        run: |
+          for f in README.md LICENSE SECURITY.md CONTRIBUTING.md AGENTS.md docs/01-visao-do-produto.md docs/02-requisitos.md docs/03-arquitetura.md; do
+            test -f "$f" || { echo "::error::Documento obrigatório ausente: $f"; exit 1; }
+          done
+          echo "OK — documentação obrigatória presente."
+
+  verificacao-e-testes:
+    name: Sintaxe e testes (Node.js)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Conferir sintaxe dos scripts
+        run: npm run check
+
+      - name: Executar suíte de testes isolada
+        run: npm test
