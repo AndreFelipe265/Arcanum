@@ -1,0 +1,48 @@
+# ==============================================================================
+# Segredos e configuração local — NUNCA versionar (ver AGENTS.md)
+# ==============================================================================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# ==============================================================================
+# Dados do cofre e backups pessoais — NUNCA versionar
+# ==============================================================================
+data/
+backups/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.vault
+
+# Exportações descriptografadas geradas pelo usuário
+arcanum_senhas_*.json
+senhas_export_*.json
+*_export_*.json
+
+# ==============================================================================
+# Dependências, logs e arquivos temporários
+# ==============================================================================
+node_modules/
+*.log
+*.pid
+logs/
+coverage/
+
+# ==============================================================================
+# Editores e sistema operacional
+# ==============================================================================
+.directory
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*~

@@ -1,0 +1,32 @@
+# Fim de linha fixado no repositório.
+#
+# Sem isto, um editor rodando no Windows pode gravar CRLF em iniciar.sh ou
+# parar.sh, transformando o shebang em "#!/usr/bin/env bash\r" e quebrando
+# a execução no Linux com "no such file or directory" mesmo com o arquivo lá.
+# O git diff normaliza na leitura e esconde o problema.
+
+* text=auto
+
+# Scripts e código-fonte: sempre LF.
+*.sh          text eol=lf
+*.js          text eol=lf
+*.json        text eol=lf
+*.html        text eol=lf
+*.css         text eol=lf
+*.md          text eol=lf
+*.yml         text eol=lf
+*.yaml        text eol=lf
+.editorconfig text eol=lf
+.gitignore    text eol=lf
+.env.example  text eol=lf
+
+# Scripts Windows (se adicionados no futuro): CRLF.
+*.bat         text eol=crlf
+*.cmd         text eol=crlf
+
+# Binários: nunca converter.
+*.png         binary
+*.jpg         binary
+*.jpeg        binary
+*.ico         binary
+*.pdf         binary
