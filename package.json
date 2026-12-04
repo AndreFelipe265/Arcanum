@@ -1,0 +1,26 @@
+{
+  "name": "arcanum",
+  "version": "1.0.0",
+  "description": "Arcanum - Cofre de senhas 100% local, ultraleve e seguro com criptografia AES-256-GCM",
+  "main": "server.js",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "cli": "node cli.js",
+    "stop": "./parar.sh",
+    "check": "node -c server.js && node -c database.js && node -c cli.js && node -c public/app.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "keywords": [
+    "password-manager",
+    "security",
+    "local-vault",
+    "sqlite",
+    "aes-256-gcm",
+    "lightweight"
+  ],
+  "author": "AndreFelipe265",
+  "license": "MIT"
+}

@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Arcanum - Cofre Seguro de Senhas</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔮</text></svg>">
+</head>
+<body>
+  <div id="app">
+    <!-- TELA 1: PRIMEIRO ACESSO (CONFIGURAR SENHA MESTRA) -->
+    <div id="setup-view" class="view auth-card-container hidden">
+      <div class="auth-card">
+        <div class="auth-header">
+          <div class="logo-badge">🔮</div>
+          <h1>Bem-vindo ao Arcanum</h1>
+          <p class="subtitle">Seu cofre de senhas 100% privado, local e ultraleve.</p>
+        </div>
+
+        <div class="security-banner">
+          <span class="icon">🔒</span>
+          <div>
+            <strong>Criptografia Militar AES-256-GCM</strong>
+            <p>Seus dados são salvos apenas no seu computador. Ninguém tem acesso além de você.</p>
+          </div>
+        </div>
+
+        <form id="setup-form">
+          <div class="form-group">
+            <label for="setup-password">Crie sua Senha Mestra</label>
+            <div class="input-with-action">
+              <input type="password" id="setup-password" placeholder="Digite uma senha mestra forte" required minlength="6" autocomplete="new-password">
+              <button type="button" class="btn-icon toggle-password" data-target="setup-password" title="Ver senha">👁️</button>
+            </div>
+            <div class="strength-meter">
+              <div class="strength-bar" id="setup-strength-bar"></div>
+            </div>
+            <div class="strength-label" id="setup-strength-label">Força da senha</div>
+          </div>
+
+          <div class="form-group">
+            <label for="setup-confirm">Confirme a Senha Mestra</label>
+            <div class="input-with-action">
+              <input type="password" id="setup-confirm" placeholder="Repita a senha mestra" required minlength="6" autocomplete="new-password">
+              <button type="button" class="btn-icon toggle-password" data-target="setup-confirm" title="Ver senha">👁️</button>
+            </div>
+          </div>
+
+          <div class="warning-box">
+            ⚠️ <strong>Importante:</strong> Anote sua Senha Mestra num local seguro. Por segurança, se você perder esta senha, será impossível descriptografar seus dados.
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">Criar Meu Cofre Arcanum</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- TELA 2: LOGIN / DESBLOQUEIO -->
+    <div id="unlock-view" class="view auth-card-container hidden">
+      <div class="auth-card">
+        <div class="auth-header">
+          <div class="logo-badge">🔮</div>
+          <h1>Arcanum</h1>
+          <p class="subtitle">Digite sua Senha Mestra para abrir seu cofre.</p>
+        </div>
+
+        <form id="unlock-form">
+          <div class="form-group">
+            <label for="unlock-password">Senha Mestra</label>
+            <div class="input-with-action">
+              <input type="password" id="unlock-password" placeholder="Digite sua senha mestra" required autofocus autocomplete="current-password">
+              <button type="button" class="btn-icon toggle-password" data-target="unlock-password" title="Ver senha">👁️</button>
+            </div>
+          </div>
+
+          <div id="unlock-error" class="error-msg hidden"></div>
+
+          <button type="submit" class="btn btn-primary btn-block" id="unlock-btn">
+            <span>Desbloquear Cofre</span>
+          </button>
+        </form>
+
+        <div class="vault-stats-footer">
+          <span id="locked-entry-count">0</span> senhas salvas com segurança no arquivo local
+        </div>
+      </div>
+    </div>
+
+    <!-- TELA 3: PAINEL PRINCIPAL (COFRE DESBLOQUEADO) -->
+    <div id="main-view" class="view hidden">
+      <!-- Barra Superior (Header) -->
+      <header class="app-header">
+        <div class="header-left">
+          <div class="brand">
+            <span class="logo">🔮</span>
+            <div>
+              <h2>Arcanum</h2>
+              <span class="badge badge-success" id="vault-status-badge">Desbloqueado</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="header-center">
+          <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="search-input" placeholder="Buscar por serviço, usuário, notas... (Ctrl+K)">
+            <button id="clear-search-btn" class="btn-clear hidden" title="Limpar busca">✕</button>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <div class="auto-lock-timer" title="Tempo até o bloqueio automático por inatividade">
+            ⏳ <span id="timer-countdown">15:00</span>
+          </div>
+          <button id="btn-generator-modal" class="btn btn-secondary btn-icon-text" title="Gerador de Senhas">
+            <span>🎲 Gerador</span>
+          </button>
+          <button id="btn-backup-modal" class="btn btn-secondary btn-icon-text" title="Backups e Segurança">
+            <span>💾 Backups</span>
+          </button>
+          <button id="btn-new-entry" class="btn btn-primary btn-icon-text">
+            <span>➕ Nova Senha</span>
+          </button>
+          <button id="btn-lock" class="btn btn-outline btn-icon-text" title="Bloquear Cofre Imediatamente">
+            <span>🔒 Bloquear</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Conteúdo Principal -->
+      <main class="main-content">
+        <!-- Barra Lateral de Categorias -->
+        <aside class="sidebar">
+          <div class="sidebar-header">Categorias</div>
+          <ul class="category-list" id="category-list">
+            <li class="active" data-category="all">
+              <span class="cat-icon">📁</span>
+              <span class="cat-name">Todas</span>
+              <span class="cat-count" id="count-all">0</span>
+            </li>
+            <li data-category="favorites">
+              <span class="cat-icon">⭐</span>
+              <span class="cat-name">Favoritas</span>
+              <span class="cat-count" id="count-favorites">0</span>
+            </li>
+            <li data-category="Web / Redes">
+              <span class="cat-icon">🌐</span>
+              <span class="cat-name">Web / Redes</span>
+              <span class="cat-count" id="count-web">0</span>
+            </li>
+            <li data-category="Bancos & Finanças">
+              <span class="cat-icon">💳</span>
+              <span class="cat-name">Bancos & Finanças</span>
+              <span class="cat-count" id="count-bancos">0</span>
+            </li>
+            <li data-category="E-mails">
+              <span class="cat-icon">✉️</span>
+              <span class="cat-name">E-mails</span>
+              <span class="cat-count" id="count-emails">0</span>
+            </li>
+            <li data-category="Trabalho">
+              <span class="cat-icon">💼</span>
+              <span class="cat-name">Trabalho</span>
+              <span class="cat-count" id="count-trabalho">0</span>
+            </li>
+            <li data-category="Jogos">
+              <span class="cat-icon">🎮</span>
+              <span class="cat-name">Jogos</span>
+              <span class="cat-count" id="count-jogos">0</span>
+            </li>
+            <li data-category="Geral">
+              <span class="cat-icon">📦</span>
+              <span class="cat-name">Geral</span>
+              <span class="cat-count" id="count-geral">0</span>
+            </li>
+          </ul>
+
+          <div class="sidebar-footer">
+            <div class="storage-info">
+              <span>Banco local: <strong>SQLite (AES-256)</strong></span>
+              <small>Modo WAL resistente a falhas</small>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Grade / Lista de Senhas -->
+        <section class="entries-section">
+          <div class="section-toolbar">
+            <h3 id="current-category-title">Todas as Senhas (<span id="visible-count">0</span>)</h3>
+            <div class="toolbar-actions">
+              <label for="sort-select">Ordenar por:</label>
+              <select id="sort-select" class="select-input">
+                <option value="recent">Mais Recentes</option>
+                <option value="title-asc">Título (A-Z)</option>
+                <option value="title-desc">Título (Z-A)</option>
+                <option value="category">Categoria</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Grade de Cartões -->
+          <div id="entries-grid" class="entries-grid">
+            <!-- Cards gerados dinamicamente via JS -->
+          </div>
+
+          <!-- Estado Vazio -->
+          <div id="empty-state" class="empty-state hidden">
+            <div class="empty-icon">🔐</div>
+            <h4>Nenhuma senha encontrada</h4>
+            <p>Cadastre sua primeira credencial para mantê-la segura e acessível.</p>
+            <button class="btn btn-primary" id="btn-empty-add">Adicionar Nova Senha</button>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- MODAL: NOVA / EDITAR SENHA -->
+    <div id="entry-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="entry-modal-title">Adicionar Nova Senha</h3>
+          <button class="btn-close close-modal" data-modal="entry-modal">✕</button>
+        </div>
+        <form id="entry-form">
+          <input type="hidden" id="entry-id">
+          
+          <div class="form-row">
+            <div class="form-group flex-2">
+              <label for="entry-title">Serviço / Título *</label>
+              <input type="text" id="entry-title" placeholder="Ex: Google, Netflix, Mercado Livre" required>
+            </div>
+            <div class="form-group flex-1">
+              <label for="entry-category">Categoria</label>
+              <input list="category-suggestions" id="entry-category" placeholder="Escolha ou digite" value="Geral">
+              <datalist id="category-suggestions">
+                <option value="Web / Redes">
+                <option value="Bancos & Finanças">
+                <option value="E-mails">
+                <option value="Trabalho">
+                <option value="Jogos">
+                <option value="Geral">
+              </datalist>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="entry-username">Usuário / E-mail / CPF</label>
+            <input type="text" id="entry-username" placeholder="seu-email@exemplo.com ou login">
+          </div>
+
+          <div class="form-group">
+            <div class="label-with-action">
+              <label for="entry-password">Senha *</label>
+              <button type="button" class="btn-link" id="btn-quick-generate">⚡ Gerar Senha Forte</button>
+            </div>
+            <div class="input-with-action">
+              <input type="password" id="entry-password" placeholder="Digite ou gere uma senha" required>
+              <button type="button" class="btn-icon toggle-password" data-target="entry-password" title="Ver senha">👁️</button>
+            </div>
+            <div class="strength-meter">
+              <div class="strength-bar" id="entry-strength-bar"></div>
+            </div>
+            <div class="strength-label" id="entry-strength-label">Força da senha</div>
+          </div>
+
+          <div class="form-group">
+            <label for="entry-url">Link / URL do Site</label>
+            <input type="url" id="entry-url" placeholder="https://exemplo.com/login">
+          </div>
+
+          <div class="form-group">
+            <label for="entry-notes">Notas / Anotações Secretas</label>
+            <textarea id="entry-notes" rows="3" placeholder="Respostas de segurança, PIN, chaves reservas, etc. (Também 100% criptografadas)"></textarea>
+          </div>
+
+          <div class="form-group checkbox-group">
+            <label>
+              <input type="checkbox" id="entry-favorite">
+              <span>Marcar como Favorito ⭐</span>
+            </label>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary close-modal" data-modal="entry-modal">Cancelar</button>
+            <button type="submit" class="btn btn-primary" id="btn-save-entry">Salvar Senha</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL: GERADOR DE SENHAS AVANÇADO -->
+    <div id="generator-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>🎲 Gerador de Senhas Arcanum</h3>
+          <button class="btn-close close-modal" data-modal="generator-modal">✕</button>
+        </div>
+
+        <div class="generator-preview-box">
+          <input type="text" id="gen-output" readonly>
+          <button type="button" class="btn-icon" id="gen-copy-btn" title="Copiar senha">📋</button>
+          <button type="button" class="btn-icon" id="gen-refresh-btn" title="Gerar outra">🔄</button>
+        </div>
+
+        <div class="generator-controls">
+          <div class="form-group">
+            <div class="label-with-action">
+              <label for="gen-length">Comprimento: <strong id="gen-length-val">20</strong> caracteres</label>
+            </div>
+            <input type="range" id="gen-length" min="8" max="64" value="20" class="slider">
+          </div>
+
+          <div class="options-grid">
+            <label class="checkbox-label">
+              <input type="checkbox" id="gen-upper" checked>
+              <span>Maiúsculas (A-Z)</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="gen-lower" checked>
+              <span>Minúsculas (a-z)</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="gen-numbers" checked>
+              <span>Números (0-9)</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="gen-symbols" checked>
+              <span>Símbolos (!@#$%)</span>
+            </label>
+            <label class="checkbox-label full-width">
+              <input type="checkbox" id="gen-avoid-ambiguous" checked>
+              <span>Evitar caracteres confusos (Ex: l, 1, I, O, 0)</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary close-modal" data-modal="generator-modal">Fechar</button>
+          <button type="button" class="btn btn-primary" id="btn-use-generated">Usar Esta Senha</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: BACKUPS, RESTAURAÇÃO E SEGURANÇA -->
+    <div id="backup-modal" class="modal-backdrop hidden">
+      <div class="modal-card modal-wide">
+        <div class="modal-header">
+          <h3>💾 Backups & Segurança Contra Perda de Dados</h3>
+          <button class="btn-close close-modal" data-modal="backup-modal">✕</button>
+        </div>
+
+        <div class="modal-body-scroll">
+          <!-- Seção de Garantia de Segurança -->
+          <div class="security-card">
+            <h4>🔮 Seus Dados Estão Seguros no Arcanum</h4>
+            <p>O Arcanum cria backups automáticos rotativos a cada alteração. Para nunca perder suas senhas mesmo se o computador for formatado, você pode baixar uma cópia do cofre e guardar num pendrive ou na sua nuvem pessoal.</p>
+          </div>
+
+          <!-- Ações de Backup -->
+          <div class="backup-actions-grid">
+            <div class="action-card">
+              <div class="card-icon">🔐</div>
+              <h5>Backup Criptografado (.vault)</h5>
+              <p>Arquivo do cofre 100% blindado com AES-256. Ideal para guardar em pendrive ou Google Drive sem nenhum risco de vazamento.</p>
+              <button class="btn btn-primary btn-block" id="btn-download-vault">📥 Baixar Cofre Criptografado</button>
+            </div>
+
+            <div class="action-card">
+              <div class="card-icon">📄</div>
+              <h5>Exportar em JSON (Legível)</h5>
+              <p>Arquivo de texto com suas senhas descriptografadas. Guarde em local confidencial ou use para impressão física.</p>
+              <button class="btn btn-secondary btn-block" id="btn-export-json">📑 Exportar JSON</button>
+            </div>
+
+            <div class="action-card">
+              <div class="card-icon">📥</div>
+              <h5>Importar Senhas de JSON</h5>
+              <p>Importe senhas a partir de um backup exportado em JSON.</p>
+              <input type="file" id="import-json-file" accept=".json" class="hidden">
+              <button class="btn btn-outline btn-block" id="btn-trigger-import">📂 Selecionar Arquivo JSON</button>
+            </div>
+          </div>
+
+          <!-- Backups Automáticos Locais -->
+          <div class="backup-history-section">
+            <h4>📦 Histórico de Backups Automáticos Locais</h4>
+            <p class="subtitle">Cópias de segurança mantidas na pasta local <code>./backups</code>:</p>
+            <div class="table-container">
+              <table class="backup-table">
+                <thead>
+                  <tr>
+                    <th>Arquivo</th>
+                    <th>Data / Hora</th>
+                    <th>Tamanho</th>
+                    <th>Ação</th>
+                  </tr>
+                </thead>
+                <tbody id="backups-table-body">
+                  <tr><td colspan="4" class="text-center">Carregando backups...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Configurações Adicionais de Segurança -->
+          <div class="settings-section">
+            <h4>⚙️ Configurações do Arcanum</h4>
+            
+            <div class="setting-item">
+              <div>
+                <strong>Bloqueio Automático por Inatividade</strong>
+                <p>Tempo em repouso antes do cofre bloquear a si mesmo na memória.</p>
+              </div>
+              <select id="setting-autolock" class="select-input">
+                <option value="5">5 minutos</option>
+                <option value="15">15 minutos (Recomendado)</option>
+                <option value="30">30 minutos</option>
+                <option value="60">1 hora</option>
+                <option value="0">Desativar (Apenas bloqueio manual)</option>
+              </select>
+            </div>
+
+            <div class="setting-item">
+              <div>
+                <strong>Alterar Senha Mestra</strong>
+                <p>Re-criptografa todas as senhas com uma nova chave mestra.</p>
+              </div>
+              <button class="btn btn-outline" id="btn-open-change-pwd">Alterar Senha</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary close-modal" data-modal="backup-modal">Fechar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: ALTERAR SENHA MESTRA -->
+    <div id="change-pwd-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>🔑 Alterar Senha Mestra</h3>
+          <button class="btn-close close-modal" data-modal="change-pwd-modal">✕</button>
+        </div>
+        <form id="change-pwd-form">
+          <div class="form-group">
+            <label for="curr-pwd">Senha Mestra Atual</label>
+            <input type="password" id="curr-pwd" required>
+          </div>
+          <div class="form-group">
+            <label for="new-pwd">Nova Senha Mestra</label>
+            <input type="password" id="new-pwd" minlength="6" required>
+          </div>
+          <div class="form-group">
+            <label for="new-pwd-confirm">Confirmar Nova Senha Mestra</label>
+            <input type="password" id="new-pwd-confirm" minlength="6" required>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary close-modal" data-modal="change-pwd-modal">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Salvar Nova Senha</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- TOAST NOTIFICATIONS (Avisos de "Copiado", "Salvo", etc) -->
+    <div id="toast-container" class="toast-container"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
